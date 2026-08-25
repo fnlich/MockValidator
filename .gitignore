@@ -1,0 +1,16 @@
+# Run output. Reports can contain miner-authored code; keep them local.
+results/
+*.log
+
+# Operator's own inputs.
+miners/miners.json
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/

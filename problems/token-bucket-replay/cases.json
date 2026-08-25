@@ -1,0 +1,24 @@
+{
+  "language": "rust",
+  "entrypoint": "main",
+  "cases": [
+    {
+      "name": "refill, spend, deny, recover",
+      "args": ["10 2 4\n0 5\n1 6\n2 5\n5 5\n"],
+      "kwargs": {},
+      "expected": "OK 5\nOK 1\nDENY 3\nOK 4\n"
+    },
+    {
+      "name": "refill is capped at capacity",
+      "args": ["5 3 3\n0 5\n10 5\n10 1\n"],
+      "kwargs": {},
+      "expected": "OK 0\nOK 0\nDENY 0\n"
+    },
+    {
+      "name": "no queries produces no output",
+      "args": ["7 1 0\n"],
+      "kwargs": {},
+      "expected": ""
+    }
+  ]
+}

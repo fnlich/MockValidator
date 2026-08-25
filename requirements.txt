@@ -1,0 +1,11 @@
+# Core -- everything needed to sign and send.
+httpx>=0.27
+pydantic>=2.6
+bittensor-wallet>=2.0
+
+# Optional: --check-registration, --from-metagraph, --resolve-hotkeys.
+# bittensor>=8.0
+
+# Optional: tools/stub_miner.py and the end-to-end tests.
+# fastapi>=0.110
+# uvicorn>=0.27

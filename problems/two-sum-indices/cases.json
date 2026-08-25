@@ -1,0 +1,24 @@
+{
+  "language": "python",
+  "entrypoint": "two_sum_indices",
+  "cases": [
+    {
+      "name": "first pair wins",
+      "args": [[2, 7, 11, 15], 9],
+      "kwargs": {},
+      "expected": [0, 1]
+    },
+    {
+      "name": "pair later in the list",
+      "args": [[3, 2, 4], 6],
+      "kwargs": {},
+      "expected": [1, 2]
+    },
+    {
+      "name": "no pair sums to target",
+      "args": [[1, 2], 7],
+      "kwargs": {},
+      "expected": null
+    }
+  ]
+}

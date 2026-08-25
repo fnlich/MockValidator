@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mockvalidator"
+version = "1.0.0"
+description = "Send signed POST /solve requests to Hone/RLVR miners and report what came back"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "httpx>=0.27",
+    "pydantic>=2.6",
+    # Real miners verify sr25519 signatures. This is the light Rust-backed
+    # Keypair; it does not pull in the whole bittensor stack.
+    "bittensor-wallet>=2.0",
+]
+
+[project.optional-dependencies]
+# Only needed for --check-registration / --from-metagraph / --resolve-hotkeys.
+chain = ["bittensor>=8.0"]
+# Only needed to run tools/stub_miner.py and the end-to-end tests.
+stub = ["fastapi>=0.110", "uvicorn>=0.27"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "fastapi>=0.110", "uvicorn>=0.27"]
+
+[project.scripts]
+mockvalidator = "mockvalidator.cli:main"
+
+[tool.setuptools]
+packages = ["mockvalidator"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
