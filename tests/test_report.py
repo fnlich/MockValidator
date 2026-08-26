@@ -346,3 +346,42 @@ def test_miner_result_short_hotkey_fits_its_width():
     assert result.short_hotkey(18).startswith("5FHne")
     short = make_result(hotkey="abc")
     assert short.short_hotkey(18) == "abc"
+
+
+# --------------------------------------------------------------------------- #
+# Uniform connect failure means "check your own egress", not "the pool is down"
+# --------------------------------------------------------------------------- #
+def unreachable_results(count: int, outcome=Outcome.TRANSPORT_ERROR):
+    return [
+        make_result(uid=index, outcome=outcome, http_status=None,
+                    signature_verified=None, code="")
+        for index in range(count)
+    ]
+
+
+def test_whole_pool_unreachable_blames_local_egress_first():
+    text = flat(render_report(make_context(), {"p1": unreachable_results(10)}))
+    assert "EVERY one of the 10 requests failed" in text
+    assert "only allows 80/443" in text
+    # It must lead, because it reframes the per-miner notes under it.
+    assert text.index("EVERY one of the 10") < text.index("never reached a miner")
+
+
+def test_timeouts_also_count_toward_the_uniform_failure_signal():
+    results = unreachable_results(3) + unreachable_results(2, Outcome.TIMEOUT)
+    text = flat(render_report(make_context(), {"p1": results}))
+    assert "EVERY one of the 5 requests failed" in text
+
+
+def test_partial_failure_does_not_blame_local_egress():
+    """One miner answering proves egress works; the rest really are unreachable."""
+    results = unreachable_results(4) + [make_result(uid=99)]
+    text = flat(render_report(make_context(), {"p1": results}))
+    assert "EVERY one of the" not in text
+    assert "never reached a miner" in text
+
+
+def test_tiny_runs_do_not_trigger_the_egress_note():
+    """Two failures is not enough evidence to call it a network-wide problem."""
+    text = flat(render_report(make_context(), {"p1": unreachable_results(2)}))
+    assert "EVERY one of the" not in text

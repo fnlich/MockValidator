@@ -250,6 +250,23 @@ def _diagnose(context: RunContext, results: list[MinerResult]) -> list[str]:
             "The miner accepted the work but its own model call ran past the deadline. "
             "Raise --deadline to give it more room."
         )
+    # A *uniform* connect failure across the whole pool almost never means the
+    # whole pool is down -- it means this host cannot reach those ports at all.
+    # Reported first, because it reframes every other note below it.
+    unreachable = counts.get(Outcome.TRANSPORT_ERROR, 0) + counts.get(Outcome.TIMEOUT, 0)
+    if total >= 3 and unreachable == total:
+        notes.append(
+            f"EVERY one of the {total} requests failed before any miner replied. When "
+            "it is all of them and none succeeded, the cause is usually local: this "
+            "host cannot open outbound TCP to miner ports (a firewall, a corporate "
+            "network, a cloud egress rule, or a sandbox that only allows 80/443). "
+            "Miners serve on high ports, so a rule that permits only 80/443 blocks "
+            "the entire pool and looks identical to every miner being offline. Test "
+            "it directly:  python3 -c \"import socket;socket.create_connection("
+            "('<miner-ip>', <port>), timeout=5)\"  -- if that hangs from this host "
+            "but the miner is up, the address list is fine and the network is not."
+        )
+
     if counts.get(Outcome.TRANSPORT_ERROR):
         notes.append(
             f"{counts[Outcome.TRANSPORT_ERROR]}/{total} requests never reached a "

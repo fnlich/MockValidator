@@ -314,7 +314,8 @@ Under each problem table, a **details** block spells out every failure in full
 | `409 replayed request` | The same request reached the miner twice | Check for duplicate miner-list rows |
 | `413` | Request body over the miner's 1 MB cap | Shorten the statement or use `--max-public-examples` |
 | `504 solve deadline exceeded` | The miner's own model call ran long | Raise `--deadline` |
-| `NO-CONNECT` | Stale axon address, or the port isn't open from this host | `curl -m 5 http://<ip>:<port>/health` |
+| `NO-CONNECT` on *some* miners | Stale axon address, or that port isn't open from this host | `curl -m 5 http://<ip>:<port>/health` |
+| `NO-CONNECT` on **every** miner | Almost always your own egress, not the pool | See *Network requirements* below |
 | `TIMEOUT` | Slow or wedged miner | Raise `--deadline`; not a config problem |
 | `SEND-STALL` | Fan-out wider than the connection pool can start | Lower `--send-concurrency` / `--dispatch-concurrency` |
 | `SIG BAD` everywhere | Miner isn't signing, or is signing with a hotkey different from the one you listed | Compare `response_signed_by` in `results.jsonl` against your list |
@@ -322,6 +323,26 @@ Under each problem table, a **details** block spells out every failure in full
 Proxies are ignored by default (`trust_env=False`): miners are plain HTTP on
 raw IPs, and an inherited `HTTPS_PROXY` silently breaks every request. Pass
 `--trust-env` if you genuinely need one.
+
+### Network requirements
+
+Miners serve plain HTTP on **high ports** — on netuid 5 they currently span
+roughly 8010–15301, and none are on 80 or 443. The host you run this from needs
+outbound TCP to those ports.
+
+This matters more than it sounds, because a blocked egress is indistinguishable
+from a dead pool: every miner returns `NO-CONNECT` and it looks like nobody is
+home. Corporate networks, cloud egress rules, and CI sandboxes commonly allow
+only 80/443 and will produce exactly that. The report calls this out when
+*every* request fails and none succeed, but you can check directly:
+
+```bash
+python3 -c "import socket; socket.create_connection(('<miner-ip>', <port>), timeout=5)"
+```
+
+If that hangs while the miner is up, your address list is fine and the network
+is the problem. A proxy is not a workaround: HTTPS proxies generally refuse to
+relay plain HTTP to arbitrary ports.
 
 ---
 
@@ -358,7 +379,7 @@ before spending anyone's rate limit.
 .venv/bin/python -m pytest -q
 ```
 
-166 tests: signing and verification against real sr25519 keys, every miner-list
+170 tests: signing and verification against real sr25519 keys, every miner-list
 and problem format, all rejection paths, metagraph parsing for both bittensor
 API generations, report rendering and diagnosis, and full CLI runs against a
 live stub miner over a real socket.
